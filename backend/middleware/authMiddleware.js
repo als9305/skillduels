@@ -1,31 +1,50 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
-module.exports = async (req, res, next) => {
-  // Get token from header (support both x-auth-token and Authorization)
-  let token = req.header("x-auth-token") || req.header("Authorization");
-
-  if (!token) return res.status(401).json({ message: "No token, authorization denied" });
-
-  // Remove Bearer if present
-  if (token.startsWith("Bearer ")) {
-    token = token.slice(7, token.length).trimLeft();
-  }
-
+// Verify JWT token from request headers
+const authMiddleware = async (req, res, next) => {
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.userId = decoded.id;
+    // Get token from Authorization header
+    const token = req.headers.authorization?.split(" ")[1];
 
-    // Fetch user and attach to req
-    const user = await User.findById(decoded.id).select("-passwordHash");
-    if (!user) {
-      return res.status(401).json({ message: "User not found" });
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "No token provided. Please login.",
+      });
     }
-    req.user = user;
 
+    // Verify token
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // Fetch user from database to get latest data including isAdmin
+    const user = await User.findById(decoded.id).select("_id username email isAdmin");
+    
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "User not found. Please login again.",
+      });
+    }
+
+    // Attach user info to request with all necessary fields
+    req.user = {
+      id: user._id.toString(),
+      _id: user._id.toString(),
+      userId: user._id.toString(),
+      username: user.username,
+      email: user.email,
+      isAdmin: user.isAdmin || false,
+    };
+    
     next();
-
   } catch (error) {
-    res.status(401).json({ message: "Invalid token" });
+    return res.status(401).json({
+      success: false,
+      message: "Invalid or expired token. Please login again.",
+      error: error.message,
+    });
   }
 };
+
+module.exports = authMiddleware;

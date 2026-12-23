@@ -1,10 +1,21 @@
+
 const express = require("express");
 const router = express.Router();
-const { startMatch, submitScore } = require("../controllers/matchController");
-const auth = require("../middleware/authMiddleware");
+const { 
+  getMatchHistory,
+  getMatchDetails,
+  getMatchStats
+} = require("../controllers/matchController");
 
-// Protected routes
-router.post("/start", auth, startMatch);
-router.post("/submit", auth, submitScore);
+const authMiddleware = require("../middleware/authMiddleware");
+
+// Protected routes - get user's match history
+router.get("/history", authMiddleware, getMatchHistory);
+
+// Get specific match details
+router.get("/:matchId", authMiddleware, getMatchDetails);
+
+// Public route - get user statistics
+router.get("/stats/:userId", getMatchStats);
 
 module.exports = router;
