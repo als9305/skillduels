@@ -1,4 +1,16 @@
-# Common
+
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+build/
+venv/
+.venv/
+__pycache__/
+*.log
+*.pem
+*.key# Common
 node_modules/
 .env
 .DS_Store
